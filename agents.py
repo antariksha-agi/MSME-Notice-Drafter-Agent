@@ -261,34 +261,6 @@ def test_interest_calculation_agent():
 test_invoice_eligibility_agent()
 test_interest_calculation_agent()
 
-load_dotenv(dotenv_path=Path(__file__).resolve().with_name(".env"))
-print(os.getenv("LANGCHAIN_PROJECT"))
-print(os.getenv("LANGCHAIN_TRACING_V2"))
-
-
-
-
-
-client = Client()
-
-dataset = client.read_dataset(dataset_name="notice-drafter-eval")
-example = client.create_examples(
-    inputs=[{
-        "supplier_name": "raj enterprise",
-        "buyer_name": "metro corp",
-        "amount": 50000.0,
-        "invoice_date": "2026-01-01",
-        "agreed_terms": 30,
-        "is_udyam": True,
-        "business_type": "manufacturer"
-    }],
-    outputs=[{
-        "expected_contains": ["raj enterprise", "metro corp", "MSMED", "1384"]
-    }],
-    dataset_id=dataset.id
-)
-print("example created:", example["example_ids"])
-
 def eval_notice_quality(run, example):
     notice = run.outputs["output"]
     expected = example.outputs["expected_contains"]
@@ -315,11 +287,48 @@ async def run_notice_drafter(inputs):
     )
     return {"output": notice["draft_message"]}
 
-results = asyncio.run(
-    aevaluate(
-        run_notice_drafter,
-        data="notice-drafter-eval",
-        evaluators=[eval_notice_quality],
-        experiment_prefix="notice-eval",
+
+# LangSmith evaluation. Disabled on import so it does not run every time
+# FastAPI starts; run it manually with:  python agents.py
+def run_langsmith_eval():
+    load_dotenv(dotenv_path=Path(__file__).resolve().with_name(".env"))
+    print(os.getenv("LANGCHAIN_PROJECT"))
+    print(os.getenv("LANGCHAIN_TRACING_V2"))
+
+
+
+
+
+    client = Client()
+
+    dataset = client.read_dataset(dataset_name="notice-drafter-eval")
+    example = client.create_examples(
+        inputs=[{
+            "supplier_name": "raj enterprise",
+            "buyer_name": "metro corp",
+            "amount": 50000.0,
+            "invoice_date": "2026-01-01",
+            "agreed_terms": 30,
+            "is_udyam": True,
+            "business_type": "manufacturer"
+        }],
+        outputs=[{
+            "expected_contains": ["raj enterprise", "metro corp", "MSMED", "1384"]
+        }],
+        dataset_id=dataset.id
     )
-)
+    print("example created:", example["example_ids"])
+
+    results = asyncio.run(
+        aevaluate(
+            run_notice_drafter,
+            data="notice-drafter-eval",
+            evaluators=[eval_notice_quality],
+            experiment_prefix="notice-eval",
+        )
+    )
+    return results
+
+
+if __name__ == "__main__":
+    run_langsmith_eval()

@@ -1,0 +1,20 @@
+# Secrets — pass at runtime with --env-file
+.env
+.env.*
+
+# Local environments and build output
+.venv/
+**/__pycache__/
+**/*.pyc
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+!frontend/.env.example
+
+# VCS / editor
+.git/
+.gitignore
+.vscode/
+.idea/
+Dockerfile
+.dockerignore

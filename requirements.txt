@@ -1,3 +1,9 @@
+langgraph
+langchain-community
+langchain-chroma
+langchain-huggingface
+langchain-text-splitters
+click
 fastapi
 uvicorn
 pydantic
@@ -6,3 +12,5 @@ langchain-groq
 langsmith
 python-dotenv
 python-dateutil
+pypdf
+sentence-transformers

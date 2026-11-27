@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 from agents import agent, invoice_eligibility_agent, interest_calculation_agent, notice_drafter_agent
-
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 app = FastAPI()
 
 class InvoiceData(BaseModel):
@@ -46,3 +48,28 @@ async def invoice_data(data: InvoiceData) -> InvoiceResponse:
         })
         draft_message = notice["draft_message"]
     return InvoiceResponse(due_date=dues["due_date"], interest_owed=dues["interest_owed"], is_overdue=dues["is_overdue"], eligible=eligiblity, draft_message=draft_message)
+
+
+# Serve the built React frontend (frontend/dist) from the same server.
+# Skipped if the frontend hasn't been built yet, so the API still starts.
+FRONTEND_DIST = (Path(__file__).parent / "frontend" / "dist").resolve()
+
+if (FRONTEND_DIST / "index.html").is_file():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=FRONTEND_DIST / "assets"),
+        name="assets",
+    )
+
+    @app.get("/", include_in_schema=False)
+    async def serve_frontend():
+        return FileResponse(FRONTEND_DIST / "index.html")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str):
+        # Serve real files from dist (e.g. /shield.svg); everything else gets
+        # index.html so the React app can handle it.
+        candidate = (FRONTEND_DIST / full_path).resolve()
+        if candidate.is_file() and candidate.is_relative_to(FRONTEND_DIST):
+            return FileResponse(candidate)
+        return FileResponse(FRONTEND_DIST / "index.html")
